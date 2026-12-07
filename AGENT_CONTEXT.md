@@ -51,10 +51,16 @@ Effects are defined purely in math within `fragment.glsl`.
 - **Triple Frame Mode (`uMode == 1.0`):** The bounding box is sliced horizontally into three independent strips. The top strip uses Ghost Glass, the middle uses the current user-selected effect, and the bottom uses Thermal Vision.
 
 **Flowers Mode**
-A 3D generative system driven by continuous hand tracking.
-- `FlowerConfig.ts` controls Species, Palette, Behavior, and Placement.
-- The `Stem` maps left-hand pinch distance to procedural tube growth (interpolated over a range of `0.20` above the `0.05` threshold).
-- The `Bloom` maps right-hand pinch distance to instanced petal rotation (interpolated over a range of `0.20` above the `0.05` threshold).
+A WebGL1 Botanical Point-Lines generative system rendered over the live webcam feed (`alpha: true`, transparent clear color) and driven by continuous hand tracking.
+- `FlowerConfig.ts` defines `FLOWER_PRESETS` (9 species: Blue Water Lily, Stargazer Lily, Rose, Spider Lily, Sunflower, Lavender, Hydrangea, Tulip, Mixed Bouquet), camera framing (`camW`, `camY`, `spanX`, `spanY`, `budAnchor`), and `FLOWER_CALIBRATION`.
+- `botanicalBuilders.ts` generates deterministic point-cloud (`PTS`), hair (`HAIR`), filament (`FIL`), gossamer connection (`CONN`), water reflection (`REF`), and depth-occlusion (`DEPTH`) buffers for all 9 species.
+- **Opening & Closing Calibration (`FLOWER_CALIBRATION`):**
+  - Input: `pinchDistancesRef.current` `[leftDist, rightDist]` from `useHandTracker.ts` (2D Euclidean distance between thumb tip `#4` and index tip `#8` in normalized `[0, 1]` coordinates).
+  - Mapping: `clamp((dist - 0.05) / 0.20, 0, 1)` — `0.05` (`PINCH_CLOSED_THRESHOLD`) is closed/pinched (`0.0`); `0.25` (`0.05 + PINCH_OPEN_SPAN`) is fully open (`1.0`).
+  - **Left Hand (`leftDist` → `uGrowth`):** Smoothed via exponential lerp (`STEM_GROWTH_LERP = 3.5 * delta`) to drive vertical stem/leaf emergence from `uBudAnchor` (resting at `DORMANT_MIN_GROWTH = 0.18` when hands are absent or pinched).
+  - **Right Hand (`rightDist` → `uBloom`):** Smoothed via damped spring physics (`BLOOM_SPRING_TENSION = 72`, `BLOOM_SPRING_FRICTION = 13`, `BLOOM_MAX_OVERSHOOT = 1.08`) to drive radial petal unfurling, spiral twist, and filament/hair extension (resting at `DORMANT_MIN_BLOOM = 0.08` as a closed bud).
+  - **Species Switching:** Selecting a flower from the top selection navbar triggers a `closing` (0.42s) → geometry swap → `opening` (1.15s) transition (`uTransition`).
+  - **Pointer & Touch Orbit:** Mouse hover/drag tilts the flower (`ax`, `ay`), and scroll wheel or two-finger pinch zooms (`0.55x`–`2.10x`).
 
 ## 7. Design Language
 Vespera adheres to a **cinematic minimalism** design language.

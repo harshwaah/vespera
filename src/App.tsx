@@ -3,6 +3,7 @@ import IntroScreen    from './components/IntroScreen';
 import EffectsCanvas  from './components/EffectsCanvas';
 import OverlayCanvas  from './components/OverlayCanvas';
 import FlowerCanvas   from './components/flowers/FlowerCanvas';
+import { FLOWER_PRESETS, type FlowerId } from './components/flowers/FlowerConfig';
 import BrandMark      from './components/BrandMark';
 import { useHandTracker } from './hooks/useHandTracker';
 import { EXPERIENCES, type ExperienceId } from './system/ExperienceRegistry';
@@ -20,6 +21,7 @@ export default function App() {
   const [showHelp,      setShowHelp]      = useState(true);
   const [isTripleMode,  setIsTripleMode]  = useState(false);
   const [experienceMode, setExperienceMode] = useState<ExperienceId>('effects');
+  const [selectedFlower, setSelectedFlower] = useState<FlowerId>('waterlily');
   const [hasVisitedFlowers, setHasVisitedFlowers] = useState(false);
 
   // ── Refs ───────────────────────────────────────────────────────────────────
@@ -215,7 +217,69 @@ export default function App() {
               isTripleMode={isTripleMode}
             />
           ) : (
-            <FlowerCanvas pinchDistancesRef={pinchDistancesRef} />
+            <>
+              <FlowerCanvas
+                selectedFlower={selectedFlower}
+                pinchDistancesRef={pinchDistancesRef}
+              />
+              <nav
+                aria-label="Flower species selector"
+                style={{
+                  position: 'fixed',
+                  top: '72px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 40,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 10px',
+                  maxWidth: 'calc(100vw - 32px)',
+                  overflowX: 'auto',
+                  scrollbarWidth: 'none',
+                  background: 'rgba(10, 10, 14, 0.58)',
+                  backdropFilter: 'blur(12px)',
+                  WebkitBackdropFilter: 'blur(12px)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  borderRadius: '999px',
+                }}
+              >
+                {FLOWER_PRESETS.map((flower) => {
+                  const active = selectedFlower === flower.id;
+                  return (
+                    <button
+                      key={flower.id}
+                      type="button"
+                      onClick={() => setSelectedFlower(flower.id)}
+                      style={{
+                        flex: '0 0 auto',
+                        appearance: 'none',
+                        border: active
+                          ? '1px solid rgba(255, 255, 255, 0.28)'
+                          : '1px solid transparent',
+                        background: active
+                          ? 'rgba(255, 255, 255, 0.14)'
+                          : 'transparent',
+                        color: active
+                          ? 'rgba(255, 255, 255, 0.96)'
+                          : 'rgba(255, 255, 255, 0.58)',
+                        fontFamily: 'monospace',
+                        fontSize: '10.5px',
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        padding: '6px 11px',
+                        borderRadius: '999px',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      {flower.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </>
           )}
 
           <OverlayCanvas
